@@ -18,20 +18,21 @@
     <article>
         <div class="entry-hero">
             <div class="entry-content">
+                @if (post.Categories.Count > 0)
+                {
+                    <div class="entry-tags">
+                        @foreach (var c in post.Categories)
+                        {
+                            <a href="/kategori/@c.Slug" class="entry-tag">@c.Name</a>
+                        }
+                    </div>
+                }
                 <h1 class="entry-title">@post.Title</h1>
+                @if (ArticleHtml.Intro(post.Excerpt, post.Content) is { } intro)
+                {
+                    <p class="entry-intro">@intro</p>
+                }
                 <div class="entry-meta">
-                    @if (post.Categories.Count > 0)
-                    {
-                        <span class="entry-meta__cats">
-                            @for (var i = 0; i < post.Categories.Count; i++)
-                            {
-                                var c = post.Categories[i];
-                                @if (i > 0) { <span class="entry-meta__comma">, </span> }
-                                <a href="/kategori/@c.Slug" class="entry-meta__cat">@c.Name</a>
-                            }
-                        </span>
-                        <span class="entry-meta__sep" aria-hidden="true">/</span>
-                    }
                     <time datetime="@post.Date.ToString("s")">@BlogService.FormatDate(post.Date)</time>
                 </div>
             </div>

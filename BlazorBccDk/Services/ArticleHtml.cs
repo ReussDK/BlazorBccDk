@@ -24,6 +24,22 @@ public static partial class ArticleHtml
 
     public static bool IsAllowedVideoUrl(string? src) => src is not null && YouTubeEmbed().IsMatch(src);
 
+    /// <summary>
+    /// The excerpt to show as an intro under the article title, or null. Like bcc.dk, only a hand-written
+    /// excerpt is shown: one that merely repeats the start of the body (WordPress' automatic excerpt) is not.
+    /// </summary>
+    public static string? Intro(string? excerpt, string? content)
+    {
+        var intro = Letters(excerpt);
+        if (intro.Length == 0) return null;
+        var body = Letters(Parser.ParseDocument("<body>" + content + "</body>").Body!.TextContent);
+        return body.StartsWith(intro[..Math.Min(intro.Length, 80)], StringComparison.Ordinal) ? null : excerpt!.Trim();
+    }
+
+    /// <summary>Lower-cased letters and digits only, so markup, spacing and punctuation don't affect comparisons.</summary>
+    private static string Letters(string? text) =>
+        string.Concat((text ?? "").Where(char.IsLetterOrDigit)).ToLowerInvariant();
+
     public static string Sanitize(string? html)
     {
         if (string.IsNullOrWhiteSpace(html)) return "";
