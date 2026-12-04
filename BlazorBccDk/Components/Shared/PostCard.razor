@@ -1,0 +1,22 @@
+@* Article card used in the front-page carousel and the article grid. *@
+<div class="card post-card @Class">
+    <div class="post-card__media">
+        @if (!string.IsNullOrEmpty(Post.Image))
+        {
+            <img src="@Post.Image" alt="" loading="lazy" decoding="async" />
+        }
+    </div>
+    <div class="post-card__body">
+        <div class="post-card__text">
+            <h3 class="post-card__title">@Post.Title</h3>
+            <div class="post-card__excerpt"><p>@Post.Excerpt</p></div>
+        </div>
+        <div class="post-card__date">@BlogService.FormatDate(Post.Date)</div>
+        <a href="@Post.Url" class="card-link" aria-label="Læs @Post.Title"></a>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Post Post { get; set; } = default!;
+    [Parameter] public string? Class { get; set; }
+}

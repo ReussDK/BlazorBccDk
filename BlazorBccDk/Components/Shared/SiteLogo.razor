@@ -1,0 +1,14 @@
+@inject IOptions<SiteSettings> Site
+
+<span class="creo-logo">
+    @if (!string.IsNullOrEmpty(Site.Value.LogoUrl))
+    {
+        <img src="@Site.Value.LogoUrl" class="creo-logo-image logo-light" alt="@Site.Value.Name" />
+        <img src="@(Site.Value.LogoUrlDark ?? Site.Value.LogoUrl)" class="creo-logo-image logo-dark" alt="@Site.Value.Name" />
+    }
+    else
+    {
+        @* Text logo until a logo image is configured in appsettings.json (Site:LogoUrl). *@
+        <span class="creo-logo-text">@Site.Value.Name</span>
+    }
+</span>

@@ -1,0 +1,114 @@
+@page "/admin"
+@attribute [Authorize]
+@rendermode InteractiveServer
+@inject BlogService Blog
+
+<PageTitle>Administration – indlæg</PageTitle>
+
+<div class="section admin">
+    <div class="container">
+        <AdminBar Title="Indlæg">
+            <Actions>
+                <a href="/admin/import" class="button blank">Importér fra WordPress</a>
+                <a href="/admin/indlaeg/ny" class="button primary">+ Nyt indlæg</a>
+            </Actions>
+        </AdminBar>
+
+        <div class="admin-toolbar">
+            <input type="search" class="admin-input" placeholder="Filtrér på titel eller kategori…"
+                   @bind="filter" @bind:event="oninput" />
+            <span class="admin-muted">@Filtered.Count() af @(posts?.Count ?? 0) indlæg</span>
+        </div>
+
+        @if (posts is null)
+        {
+            <p class="admin-muted">Henter indlæg…</p>
+        }
+        else if (posts.Count == 0)
+        {
+            <div class="card admin-card">
+                <p>Der er ingen indlæg endnu. <a href="/admin/indlaeg/ny">Skriv det første</a>.</p>
+            </div>
+        }
+        else
+        {
+            <div class="card admin-table-wrap">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th></th>
+                            <th>Titel</th>
+                            <th>Kategorier</th>
+                            <th>Dato</th>
+                            <th>Status</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in Filtered)
+                        {
+                            <tr @key="p.Id">
+                                <td class="admin-table__thumb">
+                                    @if (!string.IsNullOrEmpty(p.Image))
+                                    {
+                                        <img src="@p.Image" alt="" loading="lazy" />
+                                    }
+                                </td>
+                                <td><a href="/admin/indlaeg/@p.Id" class="admin-table__title">@p.Title</a></td>
+                                <td class="admin-table__cats">@string.Join(", ", p.Categories.Select(c => c.Name))</td>
+                                <td class="nowrap">@BlogService.FormatDate(p.Date)</td>
+                                <td>
+                                    @if (p.IsPublished)
+                                    {
+                                        <span class="badge badge--green">Udgivet</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge">Kladde</span>
+                                    }
+                                </td>
+                                <td class="admin-table__actions">
+                                    @if (confirmDeleteId == p.Id)
+                                    {
+                                        <span class="admin-muted">Slet?</span>
+                                        <button class="button small danger" @onclick="() => DeleteAsync(p.Id)">Ja, slet</button>
+                                        <button class="button small blank" @onclick="() => confirmDeleteId = null">Annullér</button>
+                                    }
+                                    else
+                                    {
+                                        @if (p.IsPublished)
+                                        {
+                                            <a class="button small blank" href="@p.Url" target="_blank">Vis</a>
+                                        }
+                                        <a class="button small outline" href="/admin/indlaeg/@p.Id">Redigér</a>
+                                        <button class="button small blank" @onclick="() => confirmDeleteId = p.Id">Slet</button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private List<Post>? posts;
+    private string filter = "";
+    private int? confirmDeleteId;
+
+    private IEnumerable<Post> Filtered => string.IsNullOrWhiteSpace(filter)
+        ? posts ?? []
+        : (posts ?? []).Where(p => p.Title.Contains(filter, StringComparison.OrdinalIgnoreCase)
+                                || p.Categories.Any(c => c.Name.Contains(filter, StringComparison.OrdinalIgnoreCase)));
+
+    protected override async Task OnInitializedAsync() => posts = await Blog.AdminListAsync();
+
+    private async Task DeleteAsync(int id)
+    {
+        await Blog.DeleteAsync(id);
+        confirmDeleteId = null;
+        posts = await Blog.AdminListAsync();
+    }
+}

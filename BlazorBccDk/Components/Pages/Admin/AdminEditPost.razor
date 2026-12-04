@@ -1,0 +1,323 @@
+@page "/admin/indlaeg/ny"
+@page "/admin/indlaeg/{Id:int}"
+@attribute [Authorize]
+@rendermode InteractiveServer
+@implements IAsyncDisposable
+@inject BlogService Blog
+@inject ImageStorage Images
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+
+<PageTitle>@(IsNew ? "Nyt indlæg" : "Redigér indlæg") – Administration</PageTitle>
+<HeadContent>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css" />
+</HeadContent>
+
+<div class="section admin">
+    <div class="container">
+        <AdminBar Title="@(IsNew ? "Nyt indlæg" : "Redigér indlæg")">
+            <Actions>
+                @if (post is { Id: > 0, IsPublished: true })
+                {
+                    <a class="button blank" href="@post.Url" target="_blank">Vis på siden</a>
+                }
+            </Actions>
+        </AdminBar>
+
+        @if (notFound)
+        {
+            <div class="card admin-card"><p>Indlægget findes ikke. <a href="/admin">Tilbage til listen</a></p></div>
+        }
+        else if (post is null)
+        {
+            <p class="admin-muted">Henter…</p>
+        }
+        else
+        {
+            @if (message is not null)
+            {
+                <div class="admin-alert @(messageIsError ? "admin-alert--error" : "admin-alert--ok")">@message</div>
+            }
+
+            <EditForm Model="post" OnValidSubmit="SaveAsync" class="admin-editor">
+                <DataAnnotationsValidator />
+
+                <div class="admin-editor__main">
+                    <div class="card admin-card">
+                        <label class="admin-field">
+                            <span>Titel</span>
+                            <InputText class="admin-input admin-input--title" @bind-Value="post.Title" @bind-Value:after="TitleChanged" />
+                            <ValidationMessage For="() => post.Title" />
+                        </label>
+
+                        <label class="admin-field">
+                            <span>Uddrag <small class="admin-muted">(vises på kortene og i søgning)</small></span>
+                            <InputTextArea class="admin-input" rows="3" @bind-Value="post.Excerpt" />
+                            <ValidationMessage For="() => post.Excerpt" />
+                        </label>
+
+                        <div class="admin-field">
+                            <span>Indhold</span>
+                            <div class="admin-quill" @ref="editorElement"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <aside class="admin-editor__side">
+                    <div class="card admin-card">
+                        <label class="admin-check">
+                            <InputCheckbox @bind-Value="post.IsPublished" />
+                            <span>Udgivet <small class="admin-muted">(fjern fluebenet for at gemme som kladde)</small></span>
+                        </label>
+
+                        <label class="admin-field">
+                            <span>Dato</span>
+                            <InputDate Type="InputDateType.DateTimeLocal" class="admin-input" @bind-Value="post.Date" />
+                        </label>
+
+                        <div class="admin-field">
+                            <span>Kategorier</span>
+                            <div class="admin-cats">
+                                @foreach (var c in categories)
+                                {
+                                    <label class="admin-cat" @key="c.Id">
+                                        <input type="checkbox" checked="@selectedCategoryIds.Contains(c.Id)"
+                                               @onchange="e => ToggleCategory(c.Id, e.Value is true)" />
+                                        <span>@c.Name</span>
+                                    </label>
+                                }
+                            </div>
+                            <div class="admin-cat-new">
+                                <input class="admin-input" placeholder="Ny kategori" @bind="newCategoryName"
+                                       @onkeydown="NewCategoryKeyDown" @onkeydown:preventDefault="preventEnter" />
+                                <button type="button" class="button small outline" @onclick="AddCategoryAsync"
+                                        disabled="@string.IsNullOrWhiteSpace(newCategoryName)">Tilføj</button>
+                            </div>
+                        </div>
+
+                        <label class="admin-field">
+                            <span>Slug <small class="admin-muted">(del af adressen)</small></span>
+                            <InputText class="admin-input" @bind-Value="post.Slug" @bind-Value:after="() => slugTouched = true" />
+                            <ValidationMessage For="() => post.Slug" />
+                            <small class="admin-muted admin-url">@post.Url</small>
+                        </label>
+
+                        <button type="submit" class="button primary admin-submit" disabled="@saving">
+                            @(saving ? "Gemmer…" : IsNew ? "Opret indlæg" : "Gem ændringer")
+                        </button>
+                    </div>
+
+                    <div class="card admin-card">
+                        <div class="admin-field">
+                            <span>Forsidebillede</span>
+                            @if (!string.IsNullOrEmpty(post.Image))
+                            {
+                                <img src="@post.Image" alt="" class="admin-preview" />
+                            }
+                            <InputText class="admin-input" placeholder="https://… eller upload nedenfor" @bind-Value="post.Image" />
+                        </div>
+
+                        <div class="admin-field">
+                            <span>Upload billede</span>
+                            <InputFile OnChange="UploadAsync" accept="image/*" class="admin-file" />
+                            @if (uploading)
+                            {
+                                <small class="admin-muted">Uploader…</small>
+                            }
+                            @if (lastUpload is not null)
+                            {
+                                <div class="admin-upload">
+                                    <img src="@lastUpload" alt="" />
+                                    <div class="admin-upload__actions">
+                                        <button type="button" class="button small outline" @onclick="() => post.Image = lastUpload">Brug som forsidebillede</button>
+                                        <button type="button" class="button small blank" @onclick="InsertImageAsync">Indsæt i teksten</button>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </aside>
+            </EditForm>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public int? Id { get; set; }
+
+    private bool IsNew => Id is null;
+    private Post? post;
+    private bool notFound;
+    private List<Category> categories = [];
+    private HashSet<int> selectedCategoryIds = [];
+    private string newCategoryName = "";
+    private bool preventEnter;
+    private bool slugTouched;
+    private bool saving;
+    private bool uploading;
+    private string? lastUpload;
+    private string? message;
+    private bool messageIsError;
+
+    private ElementReference editorElement;
+    private IJSObjectReference? module;
+    private bool editorReady;
+
+    protected override async Task OnInitializedAsync()
+    {
+        categories = await Blog.AllCategoriesAsync();
+        if (IsNew)
+        {
+            post = new Post { Date = DateTime.Now };
+        }
+        else
+        {
+            post = await Blog.GetAsync(Id!.Value);
+            notFound = post is null;
+            slugTouched = true; // never change the address of an existing post automatically
+            if (post is not null) selectedCategoryIds = post.Categories.Select(c => c.Id).ToHashSet();
+        }
+    }
+
+    private void ToggleCategory(int id, bool on)
+    {
+        if (on) selectedCategoryIds.Add(id); else selectedCategoryIds.Remove(id);
+    }
+
+    private async Task AddCategoryAsync()
+    {
+        if (string.IsNullOrWhiteSpace(newCategoryName)) return;
+        // Returns the existing category when the name already exists (ignoring case).
+        var category = await Blog.GetOrCreateCategoryAsync(newCategoryName);
+        if (categories.All(c => c.Id != category.Id))
+            categories = categories.Append(category).OrderBy(c => c.Name).ToList();
+        selectedCategoryIds.Add(category.Id);
+        newCategoryName = "";
+    }
+
+    private async Task NewCategoryKeyDown(KeyboardEventArgs e)
+    {
+        // Enter adds the category instead of submitting the whole form.
+        preventEnter = e.Key == "Enter";
+        if (preventEnter) await AddCategoryAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // The editor <div> only exists once the post has loaded.
+        if (!editorReady && post is not null)
+        {
+            editorReady = true;
+            try
+            {
+                module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/admin.js");
+                await module.InvokeVoidAsync("initEditor", editorElement, post.Content);
+            }
+            catch (JSException ex)
+            {
+                module = null;
+                Show("Teksteditoren kunne ikke indlæses: " + ex.Message, error: true);
+                StateHasChanged();
+            }
+        }
+    }
+
+    private void TitleChanged()
+    {
+        if (!slugTouched && post is not null)
+            post.Slug = BlogService.Slugify(post.Title);
+    }
+
+    private async Task SaveAsync()
+    {
+        if (post is null) return;
+        if (module is null)
+        {
+            Show("Teksteditoren er ikke indlæst – genindlæs siden, før du gemmer.", error: true);
+            return;
+        }
+        saving = true;
+        message = null;
+        try
+        {
+            post.Content = await module.InvokeAsync<string>("getHtml");
+            post.Slug = post.Slug.Trim().ToLowerInvariant();
+
+            if (await Blog.SlugExistsAsync(post.Slug, post.Id))
+            {
+                Show("Der findes allerede et indlæg med denne slug. Vælg en anden.", error: true);
+                return;
+            }
+
+            var wasNew = post.Id == 0;
+            await Blog.SaveAsync(post, selectedCategoryIds);
+
+            if (wasNew)
+            {
+                Nav.NavigateTo($"/admin/indlaeg/{post.Id}?oprettet=1", forceLoad: true);
+                return;
+            }
+            Show("Ændringerne er gemt.");
+        }
+        catch (Exception ex)
+        {
+            Show("Kunne ikke gemme: " + ex.Message, error: true);
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private async Task UploadAsync(InputFileChangeEventArgs e)
+    {
+        uploading = true;
+        message = null;
+        try
+        {
+            lastUpload = await Images.SaveAsync(e.File);
+            if (string.IsNullOrEmpty(post?.Image) && post is not null) post.Image = lastUpload;
+        }
+        catch (Exception ex)
+        {
+            Show(ex.Message, error: true);
+        }
+        finally
+        {
+            uploading = false;
+        }
+    }
+
+    private async Task InsertImageAsync()
+    {
+        if (module is null || lastUpload is null) return;
+        try
+        {
+            await module.InvokeVoidAsync("insertImage", lastUpload);
+        }
+        catch (JSException ex)
+        {
+            Show("Kunne ikke indsætte billedet: " + ex.Message, error: true);
+        }
+    }
+
+    private void Show(string text, bool error = false)
+    {
+        message = text;
+        messageIsError = error;
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (new Uri(Nav.Uri).Query.Contains("oprettet=1"))
+            Show("Indlægget er oprettet.");
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (module is not null)
+        {
+            try { await module.DisposeAsync(); } catch (JSDisconnectedException) { }
+        }
+    }
+}

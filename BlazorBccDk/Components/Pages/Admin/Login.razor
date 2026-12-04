@@ -1,0 +1,89 @@
+@page "/admin/login"
+@using System.Security.Claims
+@using System.Security.Cryptography
+@using System.Text
+@using Microsoft.AspNetCore.Authentication
+@using Microsoft.AspNetCore.Authentication.Cookies
+@inject IOptions<AdminSettings> Admin
+@inject NavigationManager Nav
+
+<PageTitle>Log ind</PageTitle>
+
+<div class="section admin">
+    <div class="container admin-login">
+        <div class="card admin-card">
+            <h1 class="admin-title">Log ind</h1>
+            <p class="admin-muted">Administration af blogindlæg</p>
+
+            @if (error is not null)
+            {
+                <div class="admin-alert admin-alert--error">@error</div>
+            }
+
+            <EditForm Model="Input" FormName="login" OnValidSubmit="SignInAsync" class="admin-form">
+                <DataAnnotationsValidator />
+                <label class="admin-field">
+                    <span>Brugernavn</span>
+                    <InputText @bind-Value="Input!.Username" autocomplete="username" />
+                    <ValidationMessage For="() => Input!.Username" />
+                </label>
+                <label class="admin-field">
+                    <span>Adgangskode</span>
+                    <InputText type="password" @bind-Value="Input!.Password" autocomplete="current-password" />
+                    <ValidationMessage For="() => Input!.Password" />
+                </label>
+                <button type="submit" class="button primary admin-submit">Log ind</button>
+            </EditForm>
+        </div>
+    </div>
+</div>
+
+@code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    [SupplyParameterFromForm] private LoginModel? Input { get; set; }
+    [SupplyParameterFromQuery] private string? ReturnUrl { get; set; }
+
+    private string? error;
+
+    protected override void OnInitialized() => Input ??= new();
+
+    private async Task SignInAsync()
+    {
+        var cfg = Admin.Value;
+        if (string.IsNullOrEmpty(cfg.Username) || string.IsNullOrEmpty(cfg.Password))
+        {
+            error = "Der er ikke konfigureret en administrator (Admin:Username / Admin:Password).";
+            return;
+        }
+
+        if (!FixedEquals(Input!.Username, cfg.Username) || !FixedEquals(Input!.Password, cfg.Password))
+        {
+            await Task.Delay(500); // slow down guessing a little
+            error = "Forkert brugernavn eller adgangskode.";
+            return;
+        }
+
+        var identity = new ClaimsIdentity([new Claim(ClaimTypes.Name, cfg.Username)], CookieAuthenticationDefaults.AuthenticationScheme);
+        await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity),
+            new AuthenticationProperties { IsPersistent = true });
+
+        var target = !string.IsNullOrEmpty(ReturnUrl) && Uri.IsWellFormedUriString(ReturnUrl, UriKind.Relative) && ReturnUrl.StartsWith('/') && !ReturnUrl.StartsWith("//")
+            ? ReturnUrl
+            : "/admin";
+        Nav.NavigateTo(target, forceLoad: true);
+    }
+
+    private static bool FixedEquals(string a, string b) =>
+        CryptographicOperations.FixedTimeEquals(
+            SHA256.HashData(Encoding.UTF8.GetBytes(a ?? "")),
+            SHA256.HashData(Encoding.UTF8.GetBytes(b ?? "")));
+
+    private sealed class LoginModel
+    {
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Udfyld brugernavn")]
+        public string Username { get; set; } = "";
+
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Udfyld adgangskode")]
+        public string Password { get; set; } = "";
+    }
+}

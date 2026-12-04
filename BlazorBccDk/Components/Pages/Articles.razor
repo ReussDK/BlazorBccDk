@@ -1,0 +1,121 @@
+@page "/aktuelt"
+@page "/kategori/{CategorySlug}"
+@inject BlogService Blog
+@inject IOptions<SiteSettings> Site
+@inject NavigationManager Nav
+
+<PageTitle>@Heading – @Site.Value.Name</PageTitle>
+
+<div class="section archive">
+    <div class="container archive__header">
+        <h1 class="archive__title">@Heading</h1>
+        <button type="button" class="button blank xsmall archive__cat-toggle" data-action="toggle-sidebar">
+            <span class="cat-burger"><span></span><span></span><span></span></span>
+            <span class="hide-mobile">Kategorier</span>
+        </button>
+    </div>
+
+    <div class="container archive__grid">
+        @if (featured is not null)
+        {
+            <div class="archive__featured">
+                <div class="card featured-card">
+                    <div class="featured-card__media">
+                        <div class="featured-card__ratio">
+                            @if (!string.IsNullOrEmpty(featured.Image))
+                            {
+                                <img src="@featured.Image" alt="" decoding="async" />
+                            }
+                        </div>
+                    </div>
+                    <div class="featured-card__body">
+                        <div class="prose">
+                            <h2 class="line-clamp-3">@featured.Title</h2>
+                            <div class="line-clamp-4"><p>@featured.Excerpt</p></div>
+                            <a href="@featured.Url" class="featured-card__more">Læs mere <Icon Name="arrow-right" Class="icon-arrow" /></a>
+                        </div>
+                    </div>
+                    <a href="@featured.Url" class="card-link" aria-label="Læs @featured.Title"></a>
+                </div>
+            </div>
+        }
+
+        <div class="archive__posts">
+            <div class="post-grid">
+                @foreach (var post in rest)
+                {
+                    <PostCard Post="post" />
+                }
+            </div>
+
+            @if (totalPages > 1)
+            {
+                <nav class="pagination" aria-label="Sider">
+                    @if (CurrentPage > 1)
+                    {
+                        <a class="button outline" href="@PageUrl(CurrentPage - 1)"><Icon Name="caret-left" Class="icon-4" /> Nyere</a>
+                    }
+                    <span class="pagination__info">Side @CurrentPage af @totalPages</span>
+                    @if (CurrentPage < totalPages)
+                    {
+                        <a class="button outline" href="@PageUrl(CurrentPage + 1)">Ældre <Icon Name="caret-right" Class="icon-4" /></a>
+                    }
+                </nav>
+            }
+        </div>
+
+        <aside class="archive__sidebar" data-sidebar>
+            <h2 class="archive__sidebar-title">Kategorier</h2>
+            <ul>
+                <li><a href="/aktuelt" class="@(CategorySlug is null ? "active" : "")">Alle artikler</a></li>
+                @foreach (var c in categories)
+                {
+                    <li>
+                        <a href="/kategori/@c.Slug" class="@(c.Slug == CategorySlug ? "active" : "")">
+                            @c.Name <span class="count">@c.Count</span>
+                        </a>
+                    </li>
+                }
+            </ul>
+        </aside>
+    </div>
+</div>
+
+@code {
+    private const int PageSize = 13; // 1 featured + 12 in the grid on page 1
+
+    [Parameter] public string? CategorySlug { get; set; }
+    [SupplyParameterFromQuery(Name = "side")] public int? PageParam { get; set; }
+
+    private int CurrentPage => Math.Max(1, PageParam ?? 1);
+    private string Heading = "Aktuelt";
+    private Post? featured;
+    private List<Post> rest = [];
+    private int totalPages;
+    private List<CategoryCount> categories = [];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (CategorySlug is not null)
+        {
+            var category = await Blog.FindCategoryAsync(CategorySlug);
+            if (category is null) { Nav.NotFound(); return; }
+            Heading = category.Name;
+        }
+
+        var (page, total) = await Blog.PageAsync(CategorySlug, CurrentPage, PageSize);
+        categories = await Blog.CategoriesAsync();
+
+        totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)PageSize));
+
+        // Like the original, the first post on page 1 is shown large.
+        featured = CurrentPage == 1 ? page.FirstOrDefault() : null;
+        rest = featured is null ? page : page.Skip(1).ToList();
+    }
+
+    private string PageUrl(int p)
+    {
+        var basePath = CategorySlug is null ? "/aktuelt" : $"/kategori/{CategorySlug}";
+        return p == 1 ? basePath : $"{basePath}?side={p}";
+    }
+}

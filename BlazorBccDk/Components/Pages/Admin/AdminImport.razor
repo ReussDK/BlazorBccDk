@@ -1,0 +1,126 @@
+@page "/admin/import"
+@attribute [Authorize]
+@rendermode InteractiveServer
+@implements IDisposable
+@using BlazorBccDk.WordPress
+@inject WordPressImporter Importer
+
+<PageTitle>Importér fra WordPress – Administration</PageTitle>
+
+<div class="section admin">
+    <div class="container">
+        <AdminBar Title="Importér fra WordPress" />
+
+        <div class="card admin-card admin-import">
+            <p>
+                Henter alle udgivne indlæg, kategorier og billeder fra et WordPress-site og gemmer dem her.
+                Billeder og filer kopieres til denne side.
+            </p>
+            <div class="admin-alert admin-alert--warn">
+                <strong>Bemærk:</strong> Indlæg, der tidligere er importeret, bliver overskrevet med indholdet fra WordPress –
+                også hvis du har rettet dem her. Indlæg, du selv har skrevet her, bliver ikke rørt.
+            </div>
+
+            <div class="admin-import__row">
+                <label class="admin-field">
+                    <span>WordPress-adresse</span>
+                    <input class="admin-input" @bind="sourceUrl" disabled="@running" />
+                </label>
+                @if (running)
+                {
+                    <button type="button" class="button outline" @onclick="Cancel">Annullér</button>
+                }
+                else
+                {
+                    <button type="button" class="button primary" @onclick="StartAsync">Start import</button>
+                }
+            </div>
+
+            @if (error is not null)
+            {
+                <div class="admin-alert admin-alert--error">@error</div>
+            }
+
+            @if (result is not null)
+            {
+                <div class="admin-alert @(result.Failures.Count == 0 ? "admin-alert--ok" : "admin-alert--warn")">
+                    <strong>Import færdig.</strong>
+                    Indlæg: @result.PostsCreated nye, @result.PostsUpdated opdateret ·
+                    Kategorier: @result.CategoriesCreated nye, @result.CategoriesUpdated opdateret ·
+                    Filer: @result.FilesDownloaded hentet, @result.FilesSkipped fandtes allerede ·
+                    Fejl: @result.Failures.Count
+                </div>
+                @if (result.Failures.Count > 0)
+                {
+                    <table class="admin-table admin-import__failures">
+                        <thead><tr><th>Hvad</th><th>Adresse</th><th>Årsag</th></tr></thead>
+                        <tbody>
+                            @foreach (var f in result.Failures)
+                            {
+                                <tr><td>@f.Item</td><td class="admin-url">@f.Url</td><td>@f.Reason</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            }
+
+            @if (log.Count > 0)
+            {
+                <pre class="admin-log">@string.Join("\n", log)</pre>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private string sourceUrl = "https://bcc.dk";
+    private bool running;
+    private string? error;
+    private ImportResult? result;
+    private readonly List<string> log = [];
+    private CancellationTokenSource? cts;
+
+    private async Task StartAsync()
+    {
+        error = null;
+        result = null;
+        log.Clear();
+
+        if (!Uri.TryCreate(sourceUrl.Trim(), UriKind.Absolute, out var source) || source.Scheme is not ("http" or "https"))
+        {
+            error = "Angiv en gyldig adresse, fx https://bcc.dk";
+            return;
+        }
+
+        running = true;
+        cts = new CancellationTokenSource();
+        var progress = new Progress<string>(line =>
+        {
+            log.Add($"{DateTime.Now:HH:mm:ss}  {line}");
+            _ = InvokeAsync(StateHasChanged);
+        });
+
+        try
+        {
+            result = await Task.Run(() => Importer.RunAsync(source, progress, cts.Token));
+        }
+        catch (OperationCanceledException)
+        {
+            error = "Importen blev annulleret. Du kan trygt starte den igen.";
+        }
+        catch (Exception ex)
+        {
+            error = "Importen fejlede: " + ex.Message;
+        }
+        finally
+        {
+            running = false;
+            cts.Dispose();
+            cts = null;
+        }
+    }
+
+    private void Cancel() => cts?.Cancel();
+
+    public void Dispose() => cts?.Cancel();
+}

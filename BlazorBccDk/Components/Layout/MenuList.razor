@@ -1,0 +1,27 @@
+<ul class="menu-header @(Mobile ? "mobile-menu__list" : "")">
+    @foreach (var item in Items)
+    {
+        var hasChildren = item.Children is { Count: > 0 };
+        <li class="menu-item @(hasChildren ? "has-children" : "")">
+            <a href="@item.Href">@item.Title</a>
+            @if (hasChildren)
+            {
+                <button type="button" class="sub-menu-toggle" data-action="toggle-submenu" aria-expanded="false">
+                    <Icon Name="caret-down" Class="sub-menu-toggle__icon" />
+                    <span class="sr-only">Åbn @item.Title menu</span>
+                </button>
+                <ul class="sub-menu">
+                    @foreach (var child in item.Children!)
+                    {
+                        <li><a href="@child.Href">@child.Title</a></li>
+                    }
+                </ul>
+            }
+        </li>
+    }
+</ul>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<MenuItem> Items { get; set; } = [];
+    [Parameter] public bool Mobile { get; set; }
+}

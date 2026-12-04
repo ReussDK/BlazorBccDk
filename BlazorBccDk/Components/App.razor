@@ -1,0 +1,36 @@
+﻿<!DOCTYPE html>
+<html lang="da">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <BasePath />
+    <ResourcePreloader />
+    @* Apply the saved/preferred color theme before first paint to avoid a flash. *@
+    <script>
+        (function () {
+            try {
+                var t = localStorage.getItem('theme');
+                if (t === 'dark' || (!t && window.matchMedia('(prefers-color-scheme: dark)').matches))
+                    document.documentElement.classList.add('dark');
+            } catch (e) { }
+        })();
+    </script>
+    <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="@Assets["app.css"]" />
+    <link rel="stylesheet" href="@Assets["BlazorBccDk.styles.css"]" />
+    <ImportMap />
+    <link rel="icon" type="image/jpeg" href="images/bcc-icon.jpg" />
+    <HeadOutlet />
+</head>
+
+<body>
+    <Routes />
+    <ReconnectModal />
+    @* Enhanced navigation is turned off so every page is a normal full load (keeps the theme class on <html> and site.js simple). *@
+    <script src="@Assets["_framework/blazor.web.js"]" autostart="false"></script>
+    <script>Blazor.start({ ssr: { disableDomPreservation: true } });</script>
+    <script src="@Assets["js/site.js"]"></script>
+</body>
+
+</html>

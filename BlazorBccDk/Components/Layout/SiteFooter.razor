@@ -1,0 +1,42 @@
+@inject IOptions<SiteSettings> Site
+
+<footer class="site-footer section" aria-labelledby="footerHeading">
+    <h2 id="footerHeading" class="sr-only">Footer</h2>
+    <div class="container site-footer__inner">
+        <div class="site-footer__cols">
+            <div class="site-footer__brand">
+                <SiteLogo />
+                <p class="creo-description">@Site.Value.Description</p>
+            </div>
+            <div class="site-footer__menu">
+                <ul class="menu-footer">
+                    @foreach (var group in Menu.Footer)
+                    {
+                        <li>
+                            <span class="menu-footer__heading">@group.Title</span>
+                            <ul class="sub-menu">
+                                @foreach (var link in group.Children ?? [])
+                                {
+                                    <li>
+                                        @if (link.IsExternal)
+                                        {
+                                            <a href="@link.Href" target="_blank" rel="noopener">@link.Title</a>
+                                        }
+                                        else
+                                        {
+                                            <a href="@link.Href">@link.Title</a>
+                                        }
+                                    </li>
+                                }
+                            </ul>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+        <div class="site-footer__copy">
+            &copy; @DateTime.Now.Year @Site.Value.Name – Alle rettigheder forbeholdt
+            <a href="/admin" class="site-footer__admin">Administration</a>
+        </div>
+    </div>
+</footer>

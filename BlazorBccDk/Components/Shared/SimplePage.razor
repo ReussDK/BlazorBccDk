@@ -1,0 +1,18 @@
+@* Layout for plain content pages (About, Contact, 404) – same look as an article without image. *@
+@inject IOptions<SiteSettings> Site
+
+<PageTitle>@Title – @Site.Value.Name</PageTitle>
+
+<div class="entry-hero entry-hero--plain">
+    <div class="entry-content">
+        <h1 class="entry-title">@Title</h1>
+    </div>
+</div>
+<div class="entry-content prose prose-lg entry-body--plain">
+    @ChildContent
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

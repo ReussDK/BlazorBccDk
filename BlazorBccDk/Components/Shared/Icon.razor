@@ -1,0 +1,43 @@
+@* Phosphor-style line icons (same family the original theme uses). *@
+<svg class="@Class" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none" stroke="currentColor"
+     stroke-linecap="round" stroke-linejoin="round" stroke-width="16" aria-hidden="true">
+    @switch (Name)
+    {
+        case "caret-down":
+            <polyline points="208 96 128 176 48 96" />
+            break;
+        case "caret-left":
+            <polyline points="160 208 80 128 160 48" />
+            break;
+        case "caret-right":
+            <polyline points="96 48 176 128 96 208" />
+            break;
+        case "arrow-right":
+            <line x1="40" y1="128" x2="216" y2="128" />
+            <polyline points="144 56 216 128 144 200" />
+            break;
+        case "search":
+            <circle cx="116" cy="116" r="84" />
+            <line x1="175.4" y1="175.4" x2="224" y2="224" />
+            break;
+        case "sun":
+            <circle cx="128" cy="128" r="60" />
+            <line x1="128" y1="36" x2="128" y2="16" />
+            <line x1="62.9" y1="62.9" x2="48.8" y2="48.8" />
+            <line x1="36" y1="128" x2="16" y2="128" />
+            <line x1="62.9" y1="193.1" x2="48.8" y2="207.2" />
+            <line x1="128" y1="220" x2="128" y2="240" />
+            <line x1="193.1" y1="193.1" x2="207.2" y2="207.2" />
+            <line x1="220" y1="128" x2="240" y2="128" />
+            <line x1="193.1" y1="62.9" x2="207.2" y2="48.8" />
+            break;
+        case "moon":
+            <path d="M216.7,152.6A92,92,0,0,1,103.4,39.3h0A92,92,0,1,0,216.7,152.6Z" />
+            break;
+    }
+</svg>
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    [Parameter] public string Class { get; set; } = "icon";
+}

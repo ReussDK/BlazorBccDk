@@ -1,0 +1,25 @@
+﻿@inherits LayoutComponentBase
+
+<SiteHeader />
+
+<main class="site-main">
+    @Body
+</main>
+
+<SiteFooter />
+
+@* Desktop search overlay (opened from the magnifying-glass button in the header). *@
+<div class="search-overlay" data-search-overlay>
+    <div class="search-overlay__panel">
+        <div class="search-overlay__bar">
+            <SearchBox />
+        </div>
+        <div class="search-results search-overlay__results" data-search-results></div>
+    </div>
+</div>
+
+<div id="blazor-error-ui" data-nosnippet>
+    Der opstod en uventet fejl.
+    <a href="." class="reload">Genindlæs</a>
+    <span class="dismiss">🗙</span>
+</div>

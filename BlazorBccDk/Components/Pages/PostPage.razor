@@ -1,0 +1,63 @@
+@page "/{Year:int}/{Month:int}/{Slug}"
+@inject BlogService Blog
+@inject IOptions<SiteSettings> Site
+@inject NavigationManager Nav
+
+@if (post is not null)
+{
+    <PageTitle>@post.Title – @Site.Value.Name</PageTitle>
+    <HeadContent>
+        <meta name="description" content="@post.Excerpt" />
+        <meta property="og:title" content="@post.Title" />
+        @if (post.Image is not null)
+        {
+            <meta property="og:image" content="@post.Image" />
+        }
+    </HeadContent>
+
+    <article>
+        <div class="entry-hero">
+            <div class="entry-content">
+                <h1 class="entry-title">@post.Title</h1>
+                <div class="entry-meta">
+                    @if (post.Categories.Count > 0)
+                    {
+                        <span class="entry-meta__cats">
+                            @for (var i = 0; i < post.Categories.Count; i++)
+                            {
+                                var c = post.Categories[i];
+                                @if (i > 0) { <span class="entry-meta__comma">, </span> }
+                                <a href="/kategori/@c.Slug" class="entry-meta__cat">@c.Name</a>
+                            }
+                        </span>
+                        <span class="entry-meta__sep" aria-hidden="true">/</span>
+                    }
+                    <time datetime="@post.Date.ToString("s")">@BlogService.FormatDate(post.Date)</time>
+                </div>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrEmpty(post.Image))
+        {
+            <img src="@post.Image" alt="" decoding="async" class="entry-thumbnail" />
+        }
+
+        <div class="entry-content prose prose-lg">
+            @((MarkupString)ArticleHtml.Sanitize(post.Content))
+        </div>
+    </article>
+}
+
+@code {
+    [Parameter] public int Year { get; set; }
+    [Parameter] public int Month { get; set; }
+    [Parameter] public string Slug { get; set; } = "";
+
+    private Post? post;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        post = await Blog.FindAsync(Year, Month, Slug);
+        if (post is null) Nav.NotFound();
+    }
+}

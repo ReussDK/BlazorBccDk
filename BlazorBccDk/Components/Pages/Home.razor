@@ -1,0 +1,78 @@
+﻿@page "/"
+@inject BlogService Blog
+@inject IOptions<SiteSettings> Site
+
+<PageTitle>@Site.Value.Name – et kristent trossamfund i Danmark</PageTitle>
+<HeadContent>
+    <meta name="description" content="@Site.Value.Description" />
+</HeadContent>
+
+@* Hero *@
+<div class="front-page-images section">
+    <div class="front-page-images__bg">
+        <div class="front-page-images__image" style="background-image:url('@Site.Value.HeroImage')"></div>
+    </div>
+    <div class="front-page-images__gradient"></div>
+    <div class="container front-page-images__content">
+        <div class="front-page-images__inner">
+            <h2 class="front-page-images__title">@Site.Value.HeroTitle</h2>
+            @if (!string.IsNullOrWhiteSpace(Site.Value.HeroText))
+            {
+                <div class="front-page-images__text">@Site.Value.HeroText</div>
+            }
+            <a href="/om-os" class="front-page-images__btn">Læs mere om os <Icon Name="arrow-right" Class="icon-arrow" /></a>
+        </div>
+    </div>
+</div>
+
+@* Latest posts carousel *@
+<div class="front-page-posts section">
+    <div class="container">
+        <div class="row-header">
+            <h2 class="row-header__title">Sidste nyt</h2>
+            <div class="row-header__actions">
+                <a class="row-header__more" href="/aktuelt">Se flere artikler <Icon Name="arrow-right" Class="icon-arrow" /></a>
+                <button type="button" title="Tilbage" class="button blank small hide-mobile" data-action="scroll" data-target="latest-posts" data-dir="-1">
+                    <Icon Name="caret-left" Class="icon-5" />
+                </button>
+                <button type="button" title="Næste" class="button blank small hide-mobile" data-action="scroll" data-target="latest-posts" data-dir="1">
+                    <Icon Name="caret-right" Class="icon-5" />
+                </button>
+            </div>
+        </div>
+    </div>
+    <div id="latest-posts" class="h-scroller">
+        <i class="margin"></i>
+        @foreach (var post in latest)
+        {
+            <PostCard Post="post" Class="post-card--carousel" />
+        }
+        <i class="margin"></i>
+    </div>
+    <div class="h-scroller__fade"></div>
+</div>
+
+@* "Vil du læse mere om hvad vi tror på" – as on bcc.dk *@
+<div class="front-page-static-blocks section">
+    <div class="container">
+        <div class="card static-blocks">
+            <div class="static-block static-block--first static-block--single">
+                <div class="static-block__image">
+                    <img src="/images/aktivkristendom.jpg" alt="" loading="lazy" />
+                </div>
+                <div class="static-block__content">
+                    <h2 class="static-block__title">Vil du læse mere om hvad vi tror på</h2>
+                    <div class="static-block__text">
+                        <a href="https://aktivkristendom.dk/" target="_blank" rel="noopener" class="static-block__link">Se aktivkristendom <Icon Name="arrow-right" Class="icon-arrow" /></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private List<Post> latest = [];
+
+    protected override async Task OnInitializedAsync() => latest = await Blog.LatestAsync(10);
+}

@@ -1,0 +1,18 @@
+@* Top bar shown on admin pages: title, actions and logout. *@
+<div class="admin-bar">
+    <div>
+        <a href="/admin" class="admin-crumb">Administration</a>
+        <h1 class="admin-title">@Title</h1>
+    </div>
+    <div class="admin-bar__actions">
+        @Actions
+        <form method="post" action="/admin/logout" data-enhance="false">
+            <button type="submit" class="button blank">Log ud</button>
+        </form>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public RenderFragment? Actions { get; set; }
+}

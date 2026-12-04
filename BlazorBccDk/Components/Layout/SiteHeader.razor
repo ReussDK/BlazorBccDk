@@ -1,0 +1,55 @@
+@inject IOptions<SiteSettings> Site
+
+<header class="site-header section">
+    <div class="site-header__bg"></div>
+    <div class="container site-header__bar">
+        <div class="site-branding">
+            <a class="site-title" href="/" title="@Site.Value.Name" rel="home"><SiteLogo /></a>
+        </div>
+
+        @* Desktop menu *@
+        <nav class="desktop-only-lg nav-primary-wrap">
+            <MenuList Items="Menu.Primary" />
+        </nav>
+
+        <div class="site-header__actions">
+            <div class="desktop-only-md">
+                <a href="@Menu.Contact.Href" class="button outline">@Menu.Contact.Title</a>
+            </div>
+            <div class="site-header__icons">
+                <button type="button" class="button blank round icon-button desktop-only-lg" data-action="toggle-search" aria-label="Søg">
+                    <Icon Name="search" Class="icon-5" />
+                </button>
+                <button type="button" class="button blank round icon-button desktop-only-lg" data-action="toggle-theme" aria-label="Skift farvetema">
+                    <Icon Name="moon" Class="icon-5 theme-icon-light" />
+                    <Icon Name="sun" Class="icon-5 theme-icon-dark" />
+                </button>
+            </div>
+            <button type="button" class="button blank round hamburger mobile-only-lg" data-action="toggle-menu" aria-label="Vis menu">
+                <span></span><span></span><span></span>
+            </button>
+        </div>
+    </div>
+
+    @* Mobile menu (full screen, below lg) *@
+    <div class="mobile-menu">
+        <div class="container mobile-menu__search">
+            <SearchBox />
+        </div>
+        <div class="container mobile-menu__results">
+            <div class="search-results" data-search-results></div>
+        </div>
+        <div class="container mobile-menu__body">
+            <MenuList Items="Menu.Primary" Mobile="true" />
+            <div class="mobile-menu__secondary">
+                <a href="@Menu.Contact.Href" class="button outline">@Menu.Contact.Title</a>
+            </div>
+        </div>
+        <div class="container mobile-menu__footer">
+            <button type="button" class="button blank round icon-button" data-action="toggle-theme" aria-label="Skift farvetema">
+                <Icon Name="moon" Class="icon-5 theme-icon-light" />
+                <Icon Name="sun" Class="icon-5 theme-icon-dark" />
+            </button>
+        </div>
+    </div>
+</header>
