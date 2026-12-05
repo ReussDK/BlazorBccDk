@@ -621,7 +621,11 @@ body.sidebar-open .archive__sidebar { display: block; }
 @media (min-width: 768px) { .entry-content { margin-top: 3rem; } }
 @media (min-width: 1024px) { .entry-content { margin-top: 4rem; margin-bottom: 4rem; } }
 .entry-content > * { width: auto; margin-top: 1.5rem; margin-bottom: 1.5rem; }
-@media (min-width: 768px) { .entry-content > * { max-width: 768px; margin-left: auto; margin-right: auto; } }
+@media (min-width: 768px) {
+    .entry-content > * { max-width: 768px; margin-left: auto; margin-right: auto; }
+    /* .prose p/h2/figure/... set "margin: x 0", which would otherwise push article bodies to the left */
+    .entry-content.prose > * { margin-left: auto; margin-right: auto; }
+}
 .entry-content > :first-child:not(h1):not(h2):not(h3) { margin-top: 0 !important; }
 .entry-content > :last-child { margin-bottom: 0 !important; }
 
