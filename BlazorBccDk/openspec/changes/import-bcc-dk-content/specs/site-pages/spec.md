@@ -50,7 +50,7 @@ The system SHALL show in the header the menu items Aktuelt, Om os, Vores tro, Me
 - **THEN** the header shows Aktuelt, Om os, Vores tro, Menigheder, Vores historie and a "Kontakt os" button
 
 ### Requirement: Footer carries bcc.dk's information
-The system SHALL show in the footer the logo, the text "BCC i Danmark er nationalleddet for to danske lokalmenigheder.", links to the static pages and the cookie policy, an Instagram link to https://www.instagram.com/brunstadchristianchurch/, and "© {current year} BCC i Danmark – Alle rettigheder forbeholdt". External links MUST NOT point to BCC Tønsberg or other Norwegian placeholder destinations.
+The system SHALL show in the footer the logo, the text "BCC i Danmark er det nationale websted for to danske lokalmenigheder.", links to the static pages and the cookie policy, an Instagram link to https://www.instagram.com/brunstadchristianchurch/, and "© {current year} BCC i Danmark – Alle rettigheder forbeholdt". External links MUST NOT point to BCC Tønsberg or other Norwegian placeholder destinations.
 
 #### Scenario: Footer content
 - **WHEN** a visitor scrolls to the footer

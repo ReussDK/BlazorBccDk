@@ -20,7 +20,9 @@
     <link rel="stylesheet" href="@Assets["app.css"]" />
     <link rel="stylesheet" href="@Assets["BlazorBccDk.styles.css"]" />
     <ImportMap />
-    <link rel="icon" type="image/jpeg" href="images/bcc-icon.jpg" />
+    @* Same favicons as bcc.dk: green logo for light browser themes, white logo for dark ones *@
+    <link rel="icon" type="image/png" href="images/favicon.png" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/png" href="images/favicon-white.png" media="(prefers-color-scheme: dark)" />
     <HeadOutlet />
 </head>
 
