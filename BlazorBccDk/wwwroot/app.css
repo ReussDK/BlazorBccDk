@@ -395,32 +395,25 @@ body.search-open .search-overlay__panel { transform: none; }
     position: relative;
     display: flex;
     align-items: center;
-    min-height: 256px;
+    min-height: 320px;
     height: 50vh;
     overflow: hidden;
 }
-@media (min-width: 768px) { .front-page-images { height: 384px; } }
-@media (min-width: 1920px) { .front-page-images { height: 512px; } }
-.front-page-images__bg { position: absolute; inset: 0; display: flex; background: var(--dark-green); overflow: hidden; }
-.front-page-images__image { flex: 1; height: 100%; background-size: cover; background-position: center; }
-.front-page-images__gradient {
-    position: absolute; inset: 0; top: -33.333%;
-    background: linear-gradient(to top, var(--dark-green), transparent);
-    opacity: .9;
-}
-@media (min-width: 768px) {
-    .front-page-images__gradient { top: 0; background: linear-gradient(to right, var(--dark-green), transparent); }
-}
+/* Same treatment as bcc.dk's cover block: 430px high, cropped toward the beach (25% 85%), warm grey wash at 50% */
+@media (min-width: 768px) { .front-page-images { height: auto; min-height: 430px; } }
+.front-page-images__bg { position: absolute; inset: 0; display: flex; background: #b2aaa9; overflow: hidden; }
+.front-page-images__image { flex: 1; height: 100%; background-size: cover; background-position: 25% 85%; }
+.front-page-images__gradient { position: absolute; inset: 0; background: #b2aaa9; opacity: .5; }
 .front-page-images__content {
     position: relative;
-    display: flex; flex-direction: column; justify-content: flex-end;
+    display: flex; flex-direction: column; justify-content: center;
     flex: 1; height: 100%;
 }
-@media (min-width: 768px) { .front-page-images__content { justify-content: center; padding: 3rem 0; } }
-.front-page-images__inner { color: #fff; max-width: 28rem; margin-bottom: 1.5rem; }
-@media (min-width: 768px) { .front-page-images__inner { max-width: 32rem; margin-bottom: 0; } }
-.front-page-images__title { font-size: 1.875rem; line-height: 2.25rem; margin-bottom: .5rem; }
-@media (min-width: 1024px) { .front-page-images__title { font-size: 3rem; line-height: 1; margin-bottom: 1rem; } }
+@media (min-width: 768px) { .front-page-images__content { padding: 3rem 0; } }
+.front-page-images__inner { color: #eee; max-width: 28rem; }
+@media (min-width: 768px) { .front-page-images__inner { max-width: 32rem; } }
+.front-page-images__title { font-size: 2.25rem; line-height: 1.1; font-weight: 700; margin-bottom: .5rem; }
+@media (min-width: 1024px) { .front-page-images__title { font-size: 50px; margin-bottom: 1rem; } }
 .front-page-images__text { font-size: 1.125rem; line-height: 1.375; text-wrap: pretty; }
 @media (min-width: 768px) { .front-page-images__text { font-size: 1.25rem; opacity: .8; } }
 .front-page-images__btn { display: inline-flex; align-items: center; font-size: 1.125rem; margin-top: .5rem; }
